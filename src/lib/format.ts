@@ -25,7 +25,9 @@ export function formatCompact(value: number): string {
     if (abs >= size) {
       const scaled = abs / size;
       const digits = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2;
-      const text = scaled.toFixed(digits).replace(/\.?0+$/, "");
+      const fixed = scaled.toFixed(digits);
+      // Trim zeros only after a decimal point: "1.50" -> "1.5", but "640" stays "640".
+      const text = fixed.includes(".") ? fixed.replace(/\.?0+$/, "") : fixed;
       return `${sign}${text}${unit}`;
     }
   }
