@@ -1,36 +1,128 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SkyBlock Recapped
 
-## Getting Started
+A year-in-review for Hypixel SkyBlock players. Type a Minecraft name and the site pulls that player's public SkyBlock data, plays it back as a full-screen story of animated slides, and ends on a summary card made for sharing.
 
-First, run the development server:
+Built with Next.js (App Router, Cache Components), React, Tailwind CSS and Motion. Runs on Vercel.
+
+## How it works
+
+1. **Name to UUID.** The typed name is resolved through Mojang's API (with a fallback lookup service). Resolutions are cached for a day.
+2. **Hypixel.** One call fetches every SkyBlock profile of the player. Four optional calls run in parallel: the network player record (rank, first login), the museum, the garden and Bingo. Any optional call that fails just drops its slides.
+3. **Auction history.** Dated auctions for the recap year come from [Coflnet](https://sky.coflnet.com).
+4. **Build.** A pure builder (`src/lib/recap/build.ts`) turns the raw responses into one `RecapData` object (`src/lib/recap/types.ts`). The story, the share card and the Open Graph image all read from it.
+
+Skin renders come from [mc-heads.net](https://mc-heads.net).
+
+### The honesty rule
+
+The Hypixel API mostly exposes lifetime totals. Only data that carries real dates (Jacob's contests, Bingo events, Spooky Festivals, museum donations, dated personal bests, Coflnet auction history) is presented as "this year". Lifetime numbers are always labelled as lifetime and never turned into a yearly estimate. The API exposes no playtime, so the product never claims one.
+
+### Caching and the key budget
+
+A Hypixel application key allows **300 requests per 5 minutes** by default. An uncached recap costs about **5 Hypixel requests**, so the key covers roughly 60 fresh recaps every 5 minutes.
+
+- Finished recaps are cached with `use cache`: fresh for an hour, kept up to six. Hypixel's API policy asks projects to cache as much as they can, and SkyBlock stats rarely change enough in an hour to matter. Only the built `RecapData` is cached, never the raw payloads.
+- Definitive failures (no SkyBlock profiles, unknown profile) are cached for a few minutes; rate limits and outages are not cached, so the next visit retries.
+- Concurrent requests for the same recap in one instance share a single load.
+- The share card is served with `Cache-Control` for the CDN (an hour for live recaps, a day for the demo, five minutes for the fallback card).
+- When the key is throttled, visitors see a countdown from Hypixel's retry-after and the page retries by itself.
+
+## Local setup
+
+Requires Node.js 20.9 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then fill in HYPIXEL_API_KEY
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without `HYPIXEL_API_KEY` the site still works: `/demo` plays a full recap built from bundled synthetic fixtures, and lookups show a "live lookups are coming soon" screen.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm test` | Unit tests (Vitest) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run sync:resources` | Refresh the bundled Hypixel resource snapshots in `src/data/hypixel` (no key needed) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment
 
-## Learn More
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `HYPIXEL_API_KEY` | For live lookups | From [developer.hypixel.net](https://developer.hypixel.net). Server-side only, never sent to the browser. |
+| `RECAP_YEAR` | No | Year to recap. Defaults to the current UTC year (the previous year during January). |
+| `NEXT_PUBLIC_SITE_URL` | No | Public origin for share links and Open Graph images. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL`, else `http://localhost:3000`. |
+| `RECAP_DEBUG_API` | No | Set to `1` to enable `/api/recap/{name}` in production; off by default. |
+| `KV_REST_API_URL` + `KV_REST_API_TOKEN` | No | Optional snapshot store (Vercel KV). Check with Hypixel support first, see below. |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | No | Same store, Upstash variable names. |
+| `HYPIXEL_API_URL` | No | Testing only: base URL of a stand-in for `https://api.hypixel.net/v2`, so the fetch pipeline can run against a local mock. Leave unset in production. |
 
-To learn more about Next.js, take a look at the following resources:
+## Deploying to Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Import the repository in Vercel. The framework preset is detected; no build settings need changing.
+2. Add `HYPIXEL_API_KEY` under Project Settings > Environment Variables.
+3. Deploy.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+That is the only required step. Changing an environment variable needs a redeploy to take effect.
 
-## Deploy on Vercel
+## Hypixel API policy notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+From [Hypixel's API policies](https://developer.hypixel.net/policies):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Which application type.** A web-based project applying for a **Production** application must use a custom domain that you own or manage; free subdomains such as `your-project.vercel.app` are not accepted. A **Personal** application may be used for a non-monetised public website and has the same default rate limit. So either point a custom domain at the Vercel project and register that, or apply as Personal.
+- **Keep it active.** An application may be disabled if it makes no requests in the 14 days after creation, or none over any 28 days.
+- **No proxying.** Projects may not proxy the Public API to third-party developers, which is why `/api/recap/{name}` is off in production unless `RECAP_DEBUG_API=1`.
+- **Snapshot store.** The policy forbids polling player data to offer a history to players, and session tracking. The optional snapshot store never makes an extra request (it only keeps numbers from recaps people asked for), but it does exist to show gains over time. It is off by default; check with Hypixel support before switching it on.
+- **Notice.** The footer's "Not affiliated with or endorsed by Hypixel, Mojang or Microsoft." notice is required and must stay.
+
+## Routes
+
+| Route | |
+| --- | --- |
+| `/` | Landing page |
+| `/u/{name}` | The recap of a player's selected profile. `?slide=N` opens on a given slide. |
+| `/u/{name}/{profile}` | The recap of a specific profile, by cute name ("Mango") |
+| `/demo` | The story for the built-in demo player |
+| `/about` | Data sources, what "this year" means, what is stored, how to hide your data |
+| `/api/card/{name}` | PNG share card. `?profile=`, `?format=story` (1080x1920, default) or `?format=wide` (1200x630). `demo` renders the demo. Falls back to a branded card on any error. |
+| `/api/recap/{name}` | The `RecapResult` as JSON, for debugging. `?profile=` optional. Always on in development; in production it returns 404 unless `RECAP_DEBUG_API=1`. Never cached. |
+
+## Project structure
+
+```
+src/
+  app/                  Routes, metadata, icons, OG images, route handlers
+  components/
+    site/               App shell: landing, loader, error states, share card renderer
+    story/              The full-screen story player
+    ui/                 Shared primitives: pixel-art icons, skin renders, palettes
+  lib/
+    hypixel/            Hypixel API client (key, rate-limit budget, timeouts) and resources
+    mojang.ts           Name and UUID resolution
+    coflnet.ts          Auction history for the recap year
+    recap/              The RecapData contract, the builder and the server entry points
+    skyblock/           Game rules: leveling tables, calendar, display names
+    snapshots/          The optional snapshot store
+  fixtures/demo/        Synthetic fixtures behind the demo recap
+  data/hypixel/         Bundled snapshots of Hypixel's public resource endpoints
+assets/fonts/           Font files for the share card and the site's label face (SIL Open Font License, see the OFL files)
+```
+
+## Optional snapshot store
+
+Check with Hypixel support before switching this on: their policy forbids offering players a history built from polled data (see the policy notes above).
+
+By default nothing is stored. If a Redis REST store is configured (Vercel KV or Upstash, see the table above), each live recap saves a small snapshot of numbers per profile (levels, XP, coins and similar). A later recap of the same profile can then show exact gains since the earlier snapshot. Store calls are time-boxed, so a slow or failing store only drops the gains slide.
+
+## Attribution
+
+- Player data: [Hypixel Public API](https://api.hypixel.net)
+- Auction history: [Coflnet](https://sky.coflnet.com)
+- Skin renders: [mc-heads.net](https://mc-heads.net)
+- Fonts: Archivo, Archivo Black and Jersey 10, under the SIL Open Font License
+
+Not affiliated with or endorsed by Hypixel, Mojang or Microsoft.
