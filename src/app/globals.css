@@ -5,9 +5,9 @@
  * and the share images - add to them freely, do not rename them.
  */
 @theme inline {
-  /* Type: Archivo (variable: wght 100-900, wdth 62-125) + Pixelify Sans for small pixel labels. */
+  /* Type: Archivo (variable: wght 100-900, wdth 62-125) + Jersey 10 for small pixel labels. */
   --font-display: var(--font-archivo), "Arial Black", system-ui, sans-serif;
-  --font-pixel: var(--font-pixelify), ui-monospace, monospace;
+  --font-pixel: var(--font-pixel-face), ui-monospace, monospace;
 
   /* Core colours. */
   --color-void: #0d0b14;
@@ -36,6 +36,8 @@
   --color-ink: var(--ink);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
+  /* One of the four slots per palette: the one that stays legible as text on bg. */
+  --color-pop: var(--pop);
 }
 
 /*
@@ -48,68 +50,393 @@
   --ink: #f5f0e6;
   --accent: #b8ff2c;
   --accent-2: #6a2bff;
+  /* Emphasis text on bg: whichever slot keeps contrast. */
+  --pop: var(--accent);
 }
 [data-palette="lime"] {
   --bg: #b8ff2c;
   --ink: #0d0b14;
   --accent: #6a2bff;
   --accent-2: #ff4d8d;
+  --pop: var(--accent);
 }
 [data-palette="violet"] {
   --bg: #6a2bff;
   --ink: #f5f0e6;
   --accent: #ffc61a;
   --accent-2: #b8ff2c;
+  --pop: var(--accent-2);
 }
 [data-palette="gold"] {
   --bg: #ffc61a;
   --ink: #1b1005;
   --accent: #e3173e;
   --accent-2: #6a2bff;
+  --pop: var(--accent-2);
 }
 [data-palette="ember"] {
   --bg: #e3173e;
   --ink: #fff1dc;
   --accent: #ffc61a;
   --accent-2: #0d0b14;
+  --pop: var(--accent);
 }
 [data-palette="aqua"] {
   --bg: #1fd6c1;
   --ink: #06231f;
   --accent: #ff4d8d;
   --accent-2: #0d0b14;
+  --pop: var(--accent-2);
 }
 [data-palette="ocean"] {
   --bg: #1f4bff;
   --ink: #f5f0e6;
   --accent: #b8ff2c;
   --accent-2: #ff4d8d;
+  --pop: var(--accent);
 }
 [data-palette="pink"] {
   --bg: #ff4d8d;
   --ink: #24061a;
   --accent: #ffe83d;
   --accent-2: #1f4bff;
+  --pop: var(--ink);
 }
 [data-palette="cream"] {
   --bg: #f5f0e6;
   --ink: #0d0b14;
   --accent: #e3173e;
   --accent-2: #6a2bff;
+  --pop: var(--accent-2);
 }
 [data-palette="moss"] {
   --bg: #12372a;
   --ink: #eaf7d0;
   --accent: #b8ff2c;
   --accent-2: #ffc61a;
+  --pop: var(--accent);
 }
 
 html {
   background: #0d0b14;
+  /* Archivo carries every weight and nothing is set in italics, so a faked bold or slant is
+     never wanted. This matters most for the single-weight pixel face. Longhands on purpose:
+     the CSS build drops the font-synthesis shorthand. */
+  font-synthesis-weight: none;
+  font-synthesis-style: none;
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-display);
+}
+
+/* ------------------------------------------------------------------ */
+/* Type                                                                */
+/* ------------------------------------------------------------------ */
+
+/* Archivo at full weight and full width: the headline voice. */
+.font-wide {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings: "wdth" 125;
+}
+/* Same face squeezed to its narrowest, for long numbers that must fit. */
+.font-cond {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings: "wdth" 62;
+}
+.font-pixel {
+  font-family: var(--font-pixel);
+}
+
+/* ------------------------------------------------------------------ */
+/* Story stage                                                         */
+/* ------------------------------------------------------------------ */
+
+.story-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The page behind the stage takes the current palette, pushed toward black. */
+  background: color-mix(in oklab, var(--bg) 42%, #0d0b14);
+  transition: background-color 0ms;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.story-stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  container-type: size;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 640px) and (min-height: 520px) {
+  .story-stage {
+    height: min(calc(100dvh - 48px), 940px);
+    width: auto;
+    aspect-ratio: 9 / 16;
+  }
+}
+
+/*
+ * One layout unit: 1% of the width of the largest 9:16 box that fits the
+ * stage. Everything inside is sized in it, so the composition is the same at
+ * every stage size; taller phone screens just get more air between blocks.
+ */
+.story-stage * {
+  --u: min(1cqw, calc(100cqh * 9 / 1600));
+}
+.story-stage {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 640px) and (min-height: 520px) {
+  .story-stage {
+    --safe-top: 0px;
+    --safe-bottom: 0px;
+  }
+}
+
+.story-stage :focus-visible,
+.story-root :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--bg);
+}
+
+/* Type scale in stage units. */
+.t-display {
+  font-size: calc(var(--u) * 11.5);
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+}
+.t-title {
+  font-size: calc(var(--u) * 8);
+  line-height: 0.92;
+}
+.t-sub {
+  font-size: calc(var(--u) * 5.2);
+  line-height: 1.02;
+  font-weight: 800;
+}
+.t-body {
+  font-size: calc(var(--u) * 4);
+  line-height: 1.25;
+  font-weight: 500;
+}
+.t-small {
+  font-size: calc(var(--u) * 3.4);
+  line-height: 1.25;
+  font-weight: 600;
+}
+/* Jersey 10 has a single weight. Never ask for bold: a synthesised bold smears the pixels. */
+.t-label {
+  font-family: var(--font-pixel);
+  font-size: calc(var(--u) * 3.4);
+  font-weight: 400;
+  line-height: 1.15;
+}
+.t-micro {
+  font-family: var(--font-pixel);
+  font-size: calc(var(--u) * 2.8);
+  font-weight: 400;
+  line-height: 1.1;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ */
+/* Stepped motion: decoration moves on steps(), type moves on springs. */
+/* Only the live slide animates; neighbours sit still and hidden.     */
+/* ------------------------------------------------------------------ */
+
+@keyframes blk-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes blk-drop {
+  from { transform: translateY(-40%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes blk-blink {
+  50% { opacity: 0; }
+}
+@keyframes blk-bob {
+  50% { transform: translateY(calc(var(--u) * -1.5)); }
+}
+@keyframes blk-drift {
+  to { transform: translateX(-50%); }
+}
+@keyframes blk-turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes blk-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes blk-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes blk-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+.blk-rise,
+.blk-drop,
+.blk-grow-x,
+.blk-grow-y,
+.blk-pop {
+  transform-box: fill-box;
+}
+.blk-rise { transform-origin: 50% 100%; transform: scaleY(0); }
+.blk-drop { opacity: 0; }
+.blk-grow-x { transform-origin: 0 50%; transform: scaleX(0); }
+.blk-grow-y { transform-origin: 50% 100%; transform: scaleY(0); }
+.blk-pop { transform-origin: 50% 50%; transform: scale(0); }
+
+.is-live .blk-rise {
+  animation: blk-rise 360ms steps(4, end) both;
+  animation-delay: calc(var(--d, 150ms) + var(--i, 0) * 70ms);
+}
+.is-live .blk-drop {
+  animation: blk-drop 300ms steps(3, end) both;
+  animation-delay: calc(var(--d, 200ms) + var(--i, 0) * 110ms);
+}
+.is-live .blk-grow-x {
+  animation: blk-grow-x var(--dur, 700ms) steps(var(--steps, 10), end) both;
+  animation-delay: calc(var(--d, 300ms) + var(--i, 0) * 90ms);
+}
+.is-live .blk-grow-y {
+  animation: blk-grow-y var(--dur, 600ms) steps(var(--steps, 8), end) both;
+  animation-delay: calc(var(--d, 300ms) + var(--i, 0) * 60ms);
+}
+.is-live .blk-pop {
+  animation: blk-pop 240ms steps(3, end) both;
+  animation-delay: calc(var(--d, 300ms) + var(--i, 0) * 80ms);
+}
+.is-live .blk-blink {
+  animation: blk-blink 1.2s steps(1, end) infinite;
+}
+.is-live .blk-bob {
+  animation: blk-bob 1.6s steps(2, jump-none) infinite;
+}
+.is-live .blk-drift {
+  animation: blk-drift var(--dur, 9s) steps(var(--steps, 36), end) infinite;
+}
+.is-live .blk-turn {
+  animation: blk-turn var(--dur, 6s) steps(var(--steps, 16), end) infinite;
+}
+
+/* The incoming slide is revealed by a block wipe, eight hard steps. */
+@keyframes slide-wipe-next {
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes slide-wipe-prev {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.slide-enter-next { animation: slide-wipe-next 280ms steps(8, end) both; }
+.slide-enter-prev { animation: slide-wipe-prev 280ms steps(8, end) both; }
+
+/* Story progress: the current segment fills over the slide's duration. */
+@keyframes seg-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.seg-fill {
+  transform-origin: 0 50%;
+  animation: seg-fill var(--dur, 7000ms) linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-live .blk-rise,
+  .is-live .blk-drop,
+  .is-live .blk-grow-x,
+  .is-live .blk-grow-y,
+  .is-live .blk-pop {
+    animation: blk-fade 400ms ease-out both;
+    transform: none;
+  }
+  .is-live .blk-blink,
+  .is-live .blk-bob,
+  .is-live .blk-drift,
+  .is-live .blk-turn {
+    animation: none;
+  }
+  .slide-enter-next,
+  .slide-enter-prev {
+    animation: blk-fade 240ms ease-out both;
+  }
+}
+@keyframes blk-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Previous / next beside the stage on large screens; on phones they stay in
+   the tab order for keyboards and screen readers but only show on focus. */
+.story-side {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.story-side-prev { left: 8px; }
+.story-side-next { right: 8px; }
+.story-side:disabled { opacity: 0.25; }
+.story-side:not(:focus-visible) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (min-width: 640px) and (min-height: 520px) {
+  .story-side {
+    position: static;
+    translate: none;
+    margin: 0 20px;
+    flex-shrink: 0;
+  }
+  .story-side:not(:focus-visible) {
+    clip-path: none;
+    width: 52px;
+    height: 52px;
+  }
+  .story-side:not(:disabled):hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+}
+.story-stage img {
+  -webkit-touch-callout: none;
+}
+
+/* A slide shown while the page is hidden skips its entrance entirely. */
+.is-live.is-still *,
+.is-live.is-still {
+  animation-delay: 0s !important;
+  animation-duration: 0s !important;
 }
