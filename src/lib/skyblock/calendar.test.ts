@@ -63,8 +63,8 @@ describe("bingoEvent", () => {
 });
 
 describe("spookyFestivalTime", () => {
-  it("lands on Late Autumn 26th of the festival's year", () => {
-    expect(skyblockDateAt(spookyFestivalTime(463))).toEqual({ year: 464, month: 9, day: 26 });
+  it("starts on Autumn 29th of the festival's year", () => {
+    expect(skyblockDateAt(spookyFestivalTime(463))).toEqual({ year: 464, month: 8, day: 29 });
   });
 
   it("places 2026's festivals inside 2026", () => {

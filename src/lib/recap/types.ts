@@ -257,7 +257,7 @@ export interface RecapDungeons {
 export interface RecapMining {
   /** Heart of the Mountain level. */
   hotmLevel: number | null;
-  /** Lifetime powder earned (available + spent). */
+  /** Lifetime powder: available plus spent on the selected tree loadout. */
   powder: { mithril: number; gemstone: number; glacite: number };
   /** Crystal Nucleus runs completed. */
   nucleusRuns: number | null;

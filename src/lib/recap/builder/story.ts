@@ -21,6 +21,8 @@ type Sections = Omit<RecapData, "yearActivity" | "funFacts" | "milestones" | "pe
 /** A sale next to a far bigger purchase reads as noise in a "highlights" list. */
 const MIN_HIGHLIGHT_SALE = 1_000_000;
 const MIN_SALE_SHARE_OF_TOP_BUY = 0.1;
+/** A couple of candy from walking past the festival is not a highlight. */
+const MIN_HIGHLIGHT_CANDY = 25;
 
 /** "[Lvl 200] Golden Dragon" reads better as "Golden Dragon" in a sentence. */
 function plainItemName(name: string): string {
@@ -173,7 +175,7 @@ export function buildYearActivity(ctx: BuildContext, s: Sections): RecapYearActi
   const bestFestival = parseSpookyFestivals(ctx)
     .filter((f) => ctx.inYear(f.time))
     .sort((a, b) => b.candy - a.candy)[0];
-  if (bestFestival) {
+  if (bestFestival && bestFestival.candy >= MIN_HIGHLIGHT_CANDY) {
     add(40, {
       date: bestFestival.time,
       icon: "candy",

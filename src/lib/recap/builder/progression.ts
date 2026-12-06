@@ -76,6 +76,9 @@ export function buildSkills(ctx: BuildContext): RecapSkills | null {
   const list: SkillInfo[] = [];
   for (const table of skillTables(ctx)) {
     const field = `SKILL_${table.id.toUpperCase()}`;
+    // No real response seen so far carries Hunting xp (not even from players with hundreds of
+    // shard hunts), so a missing key means unknown, not level 0, and must not drag the average down.
+    if (table.id === "hunting" && !(typeof experience[field] === "number" && Number.isFinite(experience[field]))) continue;
     // Social is shared: every member's social xp counts toward the profile's level (SkyCrypt does the same).
     const xp =
       table.id === "social"

@@ -13,7 +13,10 @@ import type {
 import type { BuildContext } from "./context";
 import { arr, get, isObj, num, numOrNull, numericEntries, obj, round, str } from "./safe";
 
-/** Merges level variants ("zealot_enderman_55" and "zealot_enderman") under one id. */
+/**
+ * Merges level variants ("zealot_enderman_55" and "zealot_enderman") under one id,
+ * but keeps suffixed ids that name a different mob ("pond_squid_2").
+ */
 function countsByMob(raw: unknown): CountEntry[] {
   const merged = new Map<string, number>();
   for (const [key, value] of numericEntries(raw)) {
@@ -28,7 +31,8 @@ function countsByMob(raw: unknown): CountEntry[] {
 
 export function buildCombat(ctx: BuildContext): RecapCombat | null {
   const stats = get(ctx.member, "player_stats");
-  // player_stats.kills carries no level suffix; bestiary.kills is the fallback when it is missing.
+  // player_stats.kills mixes suffixed and plain ids for the same mob (zealot_enderman_55 next to
+  // minos_hunter), hence the merge; bestiary.kills is the fallback when it is missing.
   const killsRaw = isObj(get(stats, "kills")) ? get(stats, "kills") : get(ctx.member, "bestiary", "kills");
   const deathsRaw = isObj(get(stats, "deaths")) ? get(stats, "deaths") : get(ctx.member, "bestiary", "deaths");
   const kills = countsByMob(killsRaw);
@@ -42,7 +46,8 @@ export function buildCombat(ctx: BuildContext): RecapCombat | null {
     totalKills,
     totalDeaths,
     topKills: kills.slice(0, 5),
-    topDeaths: deaths.slice(0, 3),
+    // "unknown" counts toward the total but cannot be a nemesis anyone can name.
+    topDeaths: deaths.filter((d) => d.id !== "unknown").slice(0, 3),
     highestCrit: crit > 0 ? Math.round(crit) : null,
     bestiaryMilestone: numOrNull(get(ctx.member, "bestiary", "milestone", "last_claimed_milestone")),
   };

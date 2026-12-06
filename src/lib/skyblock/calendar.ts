@@ -56,12 +56,13 @@ export function parseContestKey(key: string): { time: number; crop: string } | n
 
 /**
  * `candy_collected.spooky_festival_<n>`: n is read as the zero-indexed SkyBlock year,
- * like contest keys (no tracker dates these, so this is the one unverified convention;
- * being wrong shifts a festival by one SkyBlock year, 124 hours).
- * The festival runs Late Autumn 26th to 28th.
+ * like contest keys. Likely but not proven: activity timestamps in real 2026 profiles
+ * matched the zero-indexed reading in 3 of 4 checks and the one-indexed one in 2 of 4.
+ * Being wrong shifts a festival by one SkyBlock year (124 hours).
+ * The festival runs Autumn 29th to 31st; this returns the start.
  */
 export function spookyFestivalTime(festival: number): number {
-  return timeFromZeroIndexed(festival, 8, 25);
+  return timeFromZeroIndexed(festival, 7, 28);
 }
 
 /**

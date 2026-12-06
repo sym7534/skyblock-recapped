@@ -183,14 +183,20 @@ const MOB_NAMES: Readonly<Record<string, string>> = {
   ghost: "Ghost",
 };
 
-/** Strips the level suffix bestiary keys carry ("zealot_enderman_55" -> "zealot_enderman"). */
+/**
+ * Strips the level suffix kill and death keys carry ("zealot_enderman_55" -> "zealot_enderman"),
+ * except for ids that are a different mob with their own name ("pond_squid_2" is Plhlegblast).
+ */
 export function normalizeMobId(id: string): string {
-  return id.toLowerCase().replace(/_\d+$/, "");
+  const lower = id.toLowerCase();
+  return Object.hasOwn(MOB_NAMES, lower) ? lower : lower.replace(/_\d+$/, "");
 }
 
 export function mobName(id: string): string {
   const key = normalizeMobId(id);
-  return MOB_NAMES[key] ?? titleCase(key);
+  if (Object.hasOwn(MOB_NAMES, key)) return MOB_NAMES[key];
+  // Barn animals arrive as farming_cow, farming_sheep...; the prefix is not part of the name.
+  return titleCase(key.replace(/^farming_(?=.)/, ""));
 }
 
 /** pets.json "id_to_display_name", the one pet whose id is not its name. */

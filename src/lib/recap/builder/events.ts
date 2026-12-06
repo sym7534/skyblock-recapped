@@ -85,11 +85,14 @@ function buildSpooky(ctx: BuildContext): RecapEvents["spooky"] {
   };
 }
 
+/** events.easter.rabbits mixes rabbit name -> count with these bookkeeping entries. */
+const NOT_RABBITS = new Set(["collected_eggs", "collected_locations", "selected_faction", "faction_level"]);
+
 function buildChocolate(ctx: BuildContext): RecapEvents["chocolate"] {
   const easter = get(ctx.member, "events", "easter");
   if (!isObj(easter)) return null;
   const rabbits = Object.entries(obj(easter.rabbits)).filter(
-    ([key, value]) => key !== "collected_eggs" && key !== "collected_locations" && num(value) > 0,
+    ([key, value]) => !NOT_RABBITS.has(key) && typeof value === "number" && Number.isFinite(value) && value > 0,
   ).length;
   const allTime = Math.max(0, num(easter.total_chocolate));
   if (allTime <= 0 && rabbits === 0) return null;

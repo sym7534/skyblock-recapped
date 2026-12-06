@@ -6,10 +6,23 @@ import type { ContestResult, MedalCounts, RecapFarming, RecapFishing, RecapMinin
 import type { BuildContext } from "./context";
 import { arr, get, isObj, num, numOrNull, numericEntries, obj, str } from "./safe";
 
-function powderTotal(core: unknown, kind: "mithril" | "gemstone" | "glacite"): number {
+/** The HOTM tree loadout in use (1 to 5); anything else means the first. */
+function miningLoadout(member: unknown): number {
+  const slot = get(member, "skill_tree", "selected_skill_tree_slot", "mining");
+  return typeof slot === "number" && Number.isInteger(slot) && slot >= 1 && slot <= 5 ? slot : 1;
+}
+
+/**
+ * Lifetime powder: what is left to spend plus what the selected loadout has spent.
+ * `powder_<kind>_total` is ignored because it only mirrors the available amount,
+ * and the spent counter is kept per loadout (`powder_spent_<kind>`, then `_2` to `_5`).
+ */
+export function powderTotal(member: unknown, kind: "mithril" | "gemstone" | "glacite"): number {
+  const core = get(member, "mining_core");
+  const loadout = miningLoadout(member);
   const available = num(get(core, `powder_${kind}`));
-  const spent = num(get(core, `powder_spent_${kind}`));
-  return Math.max(0, num(get(core, `powder_${kind}_total`)), available + spent);
+  const spent = num(get(core, loadout === 1 ? `powder_spent_${kind}` : `powder_spent_${kind}_${loadout}`));
+  return Math.max(0, available) + Math.max(0, spent);
 }
 
 export function buildMining(ctx: BuildContext): RecapMining | null {
@@ -18,9 +31,9 @@ export function buildMining(ctx: BuildContext): RecapMining | null {
   // HOTM xp moved to skill_tree.experience.mining in 2025; mining_core.experience is the older home.
   const hotmXp = numOrNull(get(member, "skill_tree", "experience", "mining")) ?? numOrNull(get(core, "experience"));
   const powder = {
-    mithril: powderTotal(core, "mithril"),
-    gemstone: powderTotal(core, "gemstone"),
-    glacite: powderTotal(core, "glacite"),
+    mithril: powderTotal(member, "mithril"),
+    gemstone: powderTotal(member, "gemstone"),
+    glacite: powderTotal(member, "glacite"),
   };
   const crystals = get(core, "crystals");
   const nucleusRuns = isObj(crystals)
@@ -53,9 +66,10 @@ const MEDALS: readonly (keyof MedalCounts)[] = ["diamond", "platinum", "gold", "
 
 /**
  * Prefers claimed_medal; otherwise the Jacob brackets (top 2/5/10/30/60%) as SkyCrypt's getMedalType.
+ * claimed_medal wins because a mayor perk can widen the brackets (1291st of 3646 claimed silver).
  * claimed_position counts from zero, so 0 is first place.
  */
-function medalOf(position: number | null, participants: number | null, claimed: string): keyof MedalCounts | null {
+export function medalOf(position: number | null, participants: number | null, claimed: string): keyof MedalCounts | null {
   const named = MEDALS.find((m) => m === claimed.toLowerCase());
   if (named) return named;
   if (position === null || participants === null || participants <= 0) return null;
