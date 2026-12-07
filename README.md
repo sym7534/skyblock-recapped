@@ -45,15 +45,53 @@ Skin renders come from [mc-heads.net](https://mc-heads.net).
 
 The Hypixel API mostly exposes lifetime totals. Only data that carries real dates (Jacob's contests, Bingo events, Spooky Festivals, museum donations, dated personal bests, Coflnet auction history) is presented as "this year". Lifetime numbers are always labelled as lifetime and never turned into a yearly estimate. The API exposes no playtime, so the product never claims one.
 
-### Caching and the key budget
+## Hypixel API usage
 
-A Hypixel application key allows **300 requests per 5 minutes** by default. An uncached recap costs about **5 Hypixel requests**, so the key covers roughly 60 fresh recaps every 5 minutes.
+What the site asks of the Hypixel Public API, how often, and what it caches.
 
-- Finished recaps are cached with `use cache`: fresh for an hour, kept up to six. Hypixel's API policy asks projects to cache as much as they can, and SkyBlock stats rarely change enough in an hour to matter. Only the built `RecapData` is cached, never the raw payloads.
-- Definitive failures (no SkyBlock profiles, unknown profile) are cached for a few minutes; rate limits and outages are not cached, so the next visit retries.
-- Concurrent requests for the same recap in one instance share a single load.
-- The share card is served with `Cache-Control` for the CDN (an hour for live recaps, a day for the demo, five minutes for the fallback card).
-- When the key is throttled, visitors see a countdown from Hypixel's retry-after and the page retries by itself.
+### What is requested, and when
+
+Requests are made only when a visitor opens a player's recap. There is no polling, no crawling, no background job and no list of players to refresh.
+
+One uncached recap makes up to **5 requests** with the key:
+
+| Endpoint | Used for | |
+| --- | --- | --- |
+| `/v2/skyblock/profiles` | The player's profiles: levels, skills, slayers, dungeons, collections, Jacob's contests | Required |
+| `/v2/player` | Rank and first login | Optional |
+| `/v2/skyblock/museum` | Museum donations and their dates | Optional |
+| `/v2/skyblock/garden` | Garden level, crops and visitors | Optional |
+| `/v2/skyblock/bingo` | Bingo events | Optional |
+
+The four optional calls run in parallel after the first. One that fails or times out only drops its slides.
+
+Two keyless resource endpoints (`/v2/resources/skyblock/skills` and `/v2/resources/skyblock/collections`) are read at most once a day per server instance, with a bundled copy as the fallback.
+
+The key is read from `HYPIXEL_API_KEY` on the server. It is never sent to the browser, logged or committed. The site is free, with no ads and no accounts, and it does not pass API data on to other developers.
+
+### Expected requests
+
+- **Per recap:** up to 5 requests, then none for an hour, however many people open it.
+- **Volume:** this is a small fan site. The working estimate is 100 to 500 recaps a day, so 500 to 2,500 requests a day, highest in December and January.
+- **Limit:** the default limit of 300 requests per 5 minutes is enough (about 60 uncached recaps per window), and no increase is needed. The server reads Hypixel's `RateLimit-Remaining` and `RateLimit-Reset` headers and does not start a recap when fewer than 5 requests are left in the window. After a 429 it sends nothing until the window resets. Visitors see a countdown, and the page retries by itself.
+
+### Caching rules
+
+Hypixel's API policy asks projects to cache for hours where they can, and SkyBlock stats rarely change enough in an hour to matter.
+
+| What | Cached for | Where |
+| --- | --- | --- |
+| A finished recap, per player and requested profile | 1 hour. The next visit after that refreshes it, and a copy older than 6 hours is never used. | Shared server cache |
+| "No SkyBlock profiles" and "unknown profile" answers | 2 minutes, 10 at most | Shared server cache |
+| Rate limits and outages | Not cached, so the next visit retries | |
+| Name to UUID | 1 day (5 minutes for an unknown name) | Shared server cache |
+| Share card images | 1 hour (the demo card for a day, the fallback card for 5 minutes) | CDN |
+| Skill and collection tables (keyless) | 1 day | Server memory |
+
+- Only the built recap (the numbers the slides show) is cached, never the raw API responses.
+- The shared server cache is `use cache: remote`. On Vercel that is the Runtime Cache, shared by every server instance. When self-hosting with `next start` it is the memory of the one server process.
+- Requests for the same recap that arrive at the same moment share one load.
+- Nothing else is stored: no database and no player history. The optional snapshot store is off by default (see below).
 
 ## Local setup
 
@@ -96,6 +134,8 @@ Without `HYPIXEL_API_KEY` the site still works: `/demo` plays a full recap built
 3. Deploy.
 
 That is the only required step. Changing an environment variable needs a redeploy to take effect.
+
+The recap cache uses Vercel's [Runtime Cache](https://vercel.com/docs/runtime-cache). It needs no setup and is free on the Hobby plan within a monthly allotment. If the allotment runs out, Vercel pauses the cache until the next period: every view then costs Hypixel requests, and the rate-limit guard described above is what keeps the site inside the key's limit.
 
 ## Hypixel API policy notes
 

@@ -3,6 +3,12 @@
  *
  * Caching (Cache Components): only the finished RecapData is cached, never the raw Hypixel
  * payloads (several MB). Player resolution is cached separately for a day in ../mojang.
+ *
+ * Both use "use cache: remote". Recaps are built at request time, where plain "use cache" keeps
+ * its entries in one server instance's memory. On a serverless host that memory is neither shared
+ * nor kept, so every view would call Hypixel again. The remote handler is the host's shared cache
+ * (Vercel's Runtime Cache); with no handler configured, as under `next start`, it is an
+ * in-memory cache in the one server process.
  */
 import "server-only";
 import { cacheLife } from "next/cache";
@@ -124,11 +130,11 @@ function dedupe(key: string, work: () => Promise<RecapResult>): Promise<RecapRes
  * (February 1) an entry can still show the old year.
  */
 async function cachedRecap(uuid: string, name: string, profileKey: string | null): Promise<RecapResult> {
-  "use cache";
+  "use cache: remote";
   const result = await dedupe(`${uuid}|${profileKey ?? ""}`, () => loadRecap(uuid, name, profileKey));
   if (result.ok) {
-    // Hypixel's API policy asks for caching measured in hours: fresh for an hour, then served
-    // stale while it refreshes in the background, for up to six.
+    // Hypixel's API policy asks for caching measured in hours: reused for an hour, then refreshed
+    // by the next visit (a shared store may serve the old copy while it does), never used past six.
     cacheLife({ stale: 300, revalidate: 3600, expire: 21600 });
   } else if (DEFINITIVE.has(result.error.code)) {
     cacheLife({ stale: 60, revalidate: 120, expire: 600 });

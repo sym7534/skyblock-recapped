@@ -104,9 +104,12 @@ export async function resolvePlayerUncached(query: PlayerQuery): Promise<Resolve
   return { ok: false, reason: "unavailable" };
 }
 
-/** resolvePlayerUncached behind the Next cache: a day for hits, briefly for unknown names, never for outages. */
+/**
+ * resolvePlayerUncached behind the Next cache: a day for hits, briefly for unknown names, never for outages.
+ * Remote for the same reason as the recap cache (see recap/get-recap): it runs at request time.
+ */
 export async function resolvePlayer(query: PlayerQuery): Promise<ResolveResult> {
-  "use cache";
+  "use cache: remote";
   const result = await resolvePlayerUncached(query);
   if (result.ok) cacheLife("days");
   else if (result.reason === "not_found") cacheLife({ stale: 60, revalidate: 300, expire: 900 });
