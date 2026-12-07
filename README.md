@@ -2,7 +2,35 @@
 
 A year-in-review for Hypixel SkyBlock players. Type a Minecraft name and the site pulls that player's public SkyBlock data, plays it back as a full-screen story of animated slides, and ends on a summary card made for sharing.
 
+![The SkyBlock Recapped landing page: "Your 2026 on SkyBlock. Recapped." above a field for a Minecraft name](docs/screenshots/landing.png)
+
 Built with Next.js (App Router, Cache Components), React, Tailwind CSS and Motion. Runs on Vercel.
+
+## Screenshots
+
+Every picture shows the built-in demo player at `/demo`, whose data is made up.
+
+The story, one full-screen slide at a time:
+
+<p align="center">
+  <img src="docs/screenshots/slide-opening.png" width="24%" alt="Opening slide: 2026 Recapped, with the player's skin">
+  <img src="docs/screenshots/slide-level.png" width="24%" alt="SkyBlock level slide: level 312">
+  <img src="docs/screenshots/slide-biggest-buys.png" width="24%" alt="Biggest Auction House buys of the year">
+  <img src="docs/screenshots/slide-persona.png" width="24%" alt="Persona slide: The Harvester, with a chart of play styles">
+</p>
+<p align="center">
+  <img src="docs/screenshots/slide-moments.png" width="24%" alt="Timeline of the year's dated moments">
+  <img src="docs/screenshots/slide-contests.png" width="24%" alt="Jacob's contests this year, with medals">
+  <img src="docs/screenshots/slide-combat.png" width="24%" alt="Combat slide: mobs slain and most hunted">
+  <img src="docs/screenshots/slide-nemesis.png" width="24%" alt="Deaths slide naming the player's nemesis">
+</p>
+
+The share card, in its story and wide formats:
+
+<p align="center">
+  <img src="docs/screenshots/card-story.png" width="22%" alt="Share card in story format, 1080 by 1920">
+  <img src="docs/screenshots/card-wide.png" width="74%" alt="Share card in wide format, 1200 by 630">
+</p>
 
 ## How it works
 
@@ -110,6 +138,7 @@ src/
   fixtures/demo/        Synthetic fixtures behind the demo recap
   data/hypixel/         Bundled snapshots of Hypixel's public resource endpoints
 assets/fonts/           Font files for the share card and the site's label face (SIL Open Font License, see the OFL files)
+docs/screenshots/       The pictures in this README
 ```
 
 ## Optional snapshot store
