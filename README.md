@@ -2,6 +2,8 @@
 
 A year-in-review for Hypixel SkyBlock players. Type a Minecraft name and the site pulls that player's public SkyBlock data, plays it back as a full-screen story of animated slides, and ends on a summary card made for sharing.
 
+**Live:** [skyblockwrapped.vercel.app](https://skyblockwrapped.vercel.app) ([watch the demo](https://skyblockwrapped.vercel.app/demo))
+
 ![The SkyBlock Recapped landing page: "Your 2026 on SkyBlock. Recapped." above a field for a Minecraft name](docs/screenshots/landing.png)
 
 Built with Next.js (App Router, Cache Components), React, Tailwind CSS and Motion. Runs on Vercel.
@@ -134,6 +136,8 @@ Without `HYPIXEL_API_KEY` the site still works: `/demo` plays a full recap built
 3. Deploy.
 
 That is the only required step. Changing an environment variable needs a redeploy to take effect.
+
+Deploying from this folder with the Vercel CLI (`vercel deploy --prod`) works as well. The CLI does not read `.gitignore`, so `.vercelignore` keeps local-only files out of the upload. A project created from the CLI starts with the "Other" framework preset; set it to Next.js before the first deploy.
 
 The recap cache uses Vercel's [Runtime Cache](https://vercel.com/docs/runtime-cache). It needs no setup and is free on the Hobby plan within a monthly allotment. If the allotment runs out, Vercel pauses the cache until the next period: every view then costs Hypixel requests, and the rate-limit guard described above is what keeps the site inside the key's limit.
 
